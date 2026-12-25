@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Class Store | Avrami</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #000;
+      --muted: #333;
+      --paper: #fff;
+      --panel: #fff;
+      --rule: #000;
+      --accent: #000;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 34px clamp(16px, 4vw, 64px);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    main {
+      width: min(100%, 1600px);
+      margin: 0 auto;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 0 22px;
+      padding: 0 4px;
+    }
+
+    .edition {
+      margin: 0 0 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: -0.04em;
+    }
+
+    .masthead-links {
+      display: flex;
+      gap: 18px;
+    }
+
+    .masthead-links button {
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+
+    .masthead-links button:hover {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .home-password-dialog {
+      width: min(360px, calc(100vw - 32px));
+      padding: 24px;
+      border: 1px solid var(--rule);
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    .home-password-dialog::backdrop {
+      background: rgb(0 0 0 / 52%);
+    }
+
+    .home-password-dialog h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+    }
+
+    .home-password-dialog .intro {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .home-password-dialog input {
+      min-height: 48px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .dialog-actions button {
+      min-height: 42px;
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    .dialog-actions .secondary-button {
+      border-color: var(--ink);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .dialog-actions .secondary-button:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    #home-password-error {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .lookup-panel,
+    .customer-summary,
+    .store-tools,
+    .reward-panel,
+    .store-footer {
+      border: 1px solid var(--rule);
+      border-radius: 0;
+      background: var(--panel);
+      box-shadow: none;
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+    }
+
+    label {
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 76px;
+      padding: 16px 22px;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: #fff;
+      color: var(--ink);
+      font: 24px/1.3 "Courier New", monospace;
+    }
+
+    input::placeholder {
+      color: #555;
+    }
+
+    input:focus-visible,
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .lookup-panel {
+      padding: 24px;
+    }
+
+    .lookup-panel form {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+    }
+
+    .lookup-panel label {
+      grid-column: 1 / -1;
+    }
+
+    button {
+      min-height: 48px;
+      padding: 0 20px;
+      border: 1px solid transparent;
+      border-radius: 0;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    button:hover {
+      border-color: var(--ink);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    button:disabled {
+      border-color: #777;
+      background: #ddd;
+      color: #555;
+      cursor: not-allowed;
+    }
+
+    .customer-summary {
+      display: grid;
+      grid-template-columns: minmax(260px, 2fr) repeat(3, minmax(120px, 1fr));
+      align-items: center;
+      gap: 18px;
+      margin-top: 22px;
+      padding: 18px 24px;
+    }
+
+    .customer-identity {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .avatar {
+      display: grid;
+      width: 76px;
+      height: 76px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: var(--ink);
+      color: #fff;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .identity-label,
+    .store-summary {
+      margin: 0;
+    }
+
+    .identity-label {
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .store-summary {
+      overflow-wrap: anywhere;
+      font-size: clamp(18px, 2vw, 24px);
+      font-weight: 800;
+    }
+
+    .summary-stat {
+      display: grid;
+      min-height: 92px;
+      align-content: center;
+      justify-items: center;
+      gap: 4px;
+      border-left: 1px solid var(--rule);
+      text-align: center;
+    }
+
+    .summary-stat span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .summary-stat strong {
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1;
+    }
+
+    .summary-stat small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary-stat.available strong {
+      color: var(--ink);
+    }
+
+    .store-workspace {
+      display: grid;
+      grid-template-columns: minmax(230px, 0.8fr) minmax(0, 2fr);
+      align-items: start;
+      gap: 22px;
+      margin-top: 22px;
+    }
+
+    .store-tools,
+    .reward-panel {
+      padding: 24px;
+    }
+
+    .store-tools h2,
+    .reward-panel h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    .store-tools p,
+    .reward-panel .intro {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .store-tools {
+      display: grid;
+      gap: 18px;
+    }
+
+    .cart-intro {
+      margin: 0;
+    }
+
+    .cart-empty {
+      padding: 18px;
+      border: 1px solid var(--ink);
+      text-align: center;
+    }
+
+    .cart-empty[hidden] {
+      display: none;
+    }
+
+    .cart-items {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .cart-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid var(--ink);
+    }
+
+    .cart-item strong,
+    .cart-item small {
+      display: block;
+    }
+
+    .cart-item small {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .cart-item-actions {
+      display: grid;
+      justify-items: end;
+      gap: 6px;
+    }
+
+    .cart-line-total {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .cart-quantity-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cart-quantity-button {
+      width: 30px;
+      min-height: 30px;
+      padding: 0;
+      border: 1px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .cart-quantity-button:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .cart-quantity-button:disabled:hover {
+      background: #ddd;
+      color: #555;
+    }
+
+    .cart-quantity {
+      min-width: 20px;
+      text-align: center;
+    }
+
+    .cart-total {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      padding: 12px 0;
+      border-top: 2px solid var(--ink);
+      font-weight: 700;
+    }
+
+    .cart-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .secondary-button {
+      border: 2px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .secondary-button:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .reward-panel .intro {
+      margin: 0 0 20px;
+    }
+
+    .reward-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+    }
+
+    .reward-card {
+      display: flex;
+      min-height: 225px;
+      flex-direction: column;
+      padding: 20px;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: #fff;
+    }
+
+    .reward-card h3 {
+      margin: 0 0 12px;
+      font-size: 19px;
+    }
+
+    .reward-card p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .reward-card .reward-cost {
+      margin-top: auto;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .reward-card button {
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    #store-status {
+      margin: 14px 0 0;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    #store-status[hidden] {
+      display: none;
+    }
+
+    #store-status.is-error {
+      border-left: 3px solid var(--ink);
+      padding-left: 10px;
+    }
+
+    .store-footer {
+      margin-top: 22px;
+      padding: 18px 22px;
+    }
+
+    .store-footer p {
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+
+    .store-actions button {
+      width: min(100%, 300px);
+      min-height: 62px;
+      font-size: 17px;
+    }
+
+    a {
+      color: var(--ink);
+      text-underline-offset: 3px;
+      text-decoration-thickness: 2px;
+    }
+
+    @media (max-width: 850px) {
+      .customer-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .customer-identity {
+        grid-column: 1 / -1;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .summary-stat:nth-child(2) {
+        border-left: 0;
+      }
+
+      .store-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 18px 12px;
+      }
+
+      .masthead {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .masthead-links {
+        font-size: 14px;
+      }
+
+      .lookup-panel,
+      .store-tools,
+      .reward-panel {
+        padding: 18px;
+      }
+
+      .lookup-panel form {
+        grid-template-columns: 1fr;
+      }
+
+      .lookup-panel label {
+        grid-column: auto;
+      }
+
+      input {
+        min-height: 62px;
+        padding: 14px;
+        font-size: 19px;
+      }
+
+      .customer-summary {
+        gap: 8px;
+        padding: 16px 10px;
+      }
+
+      .customer-identity {
+        padding: 0 6px 14px;
+      }
+
+      .avatar {
+        width: 58px;
+        height: 58px;
+        border-radius: 0;
+        font-size: 20px;
+      }
+
+      .summary-stat {
+        min-height: 78px;
+      }
+
+      .summary-stat span {
+        font-size: 10px;
+      }
+
+      .summary-stat small {
+        font-size: 11px;
+      }
+
+      .reward-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .reward-card {
+        min-height: 190px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <p class="edition">Avrami Points</p>
+        <h1>Class Store</h1>
+      </div>
+      <nav class="masthead-links" aria-label="Store navigation">
+        <a href="balance.html">Check balance</a>
+        <button id="go-home" type="button">Home</button>
+      </nav>
+    </header>
+
+    <section class="lookup-panel" aria-label="Find a member">
+      <form id="store-form">
+        <label for="member-id">Enter a six-digit member ID</label>
+        <input id="member-id" type="text" inputmode="numeric" pattern="[0-9]{6}" placeholder="Type a member ID…" required>
+        <button type="submit">Find member</button>
+      </form>
+      <p id="store-status" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <div id="store-content" hidden>
+      <section class="customer-summary" aria-label="Customer points summary">
+        <div class="customer-identity">
+          <div id="customer-avatar" class="avatar" aria-hidden="true"></div>
+          <div>
+            <p class="identity-label">Customer</p>
+            <p id="member-summary" class="store-summary"></p>
+          </div>
+        </div>
+        <div class="summary-stat">
+          <span>HAS</span>
+          <strong id="balance-has">0</strong>
+          <small>Points</small>
+        </div>
+        <div class="summary-stat">
+          <span>IN CART</span>
+          <strong id="cart-count">0</strong>
+          <small>Items</small>
+        </div>
+        <div class="summary-stat available">
+          <span>LEFT</span>
+          <strong id="balance-left">0</strong>
+          <small>Points</small>
+        </div>
+      </section>
+
+      <div class="store-workspace">
+        <aside class="store-tools" aria-labelledby="cart-heading">
+          <h2 id="cart-heading">Cart</h2>
+          <p class="cart-intro">Add rewards here, then confirm to purchase.</p>
+          <p id="cart-empty" class="cart-empty">Your cart is empty.</p>
+          <ol id="cart-items" class="cart-items" aria-live="polite"></ol>
+          <p class="cart-total"><span>Total</span><strong id="cart-total">0 points</strong></p>
+          <button id="confirm-purchase" type="button" disabled>Confirm purchase</button>
+          <p class="cart-note">Points are deducted only after you confirm.</p>
+        </aside>
+
+        <section class="reward-panel" aria-labelledby="store-heading">
+          <h2 id="store-heading">Available rewards</h2>
+          <p class="intro">Add rewards to your cart. You can review them before confirming.</p>
+          <div id="reward-grid" class="reward-grid"></div>
+        </section>
+      </div>
+
+      <footer class="store-footer">
+        <p>Not redeeming? Enter the next member ID.</p>
+        <div class="store-actions">
+          <button id="next-customer" class="secondary-button" type="button">Next customer</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <dialog id="home-password-dialog" class="home-password-dialog" aria-labelledby="home-password-heading">
+    <form id="home-password-form">
+      <h2 id="home-password-heading">Admin password</h2>
+      <p class="intro">Enter the admin password to go home.</p>
+      <label for="home-password">
+        Password
+        <input id="home-password" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="home-password-error" role="alert" hidden>Incorrect admin password.</p>
+      <div class="dialog-actions">
+        <button id="cancel-go-home" class="secondary-button" type="button">Cancel</button>
+        <button type="submit">Go Home</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const adminPassword = "5458";
+    const signedInSessionKey = "avramiSignedIn";
+    const rewards = [
+      { name: "Choose the class warm-up", description: "Pick the next class warm-up activity.", cost: 10 },
+      { name: "Pick a class game", description: "Choose a game for a class break.", cost: 20 },
+      { name: "Choose your seat for a day", description: "Pick your seat for one school day.", cost: 30 }
+    ];
+    const goHomeButton = document.querySelector("#go-home");
+    const homePasswordDialog = document.querySelector("#home-password-dialog");
+    const homePasswordForm = document.querySelector("#home-password-form");
+    const homePasswordInput = document.querySelector("#home-password");
+    const homePasswordError = document.querySelector("#home-password-error");
+    const storeForm = document.querySelector("#store-form");
+    const memberIdInput = document.querySelector("#member-id");
+    const storeContent = document.querySelector("#store-content");
+    const memberSummary = document.querySelector("#member-summary");
+    const customerAvatar = document.querySelector("#customer-avatar");
+    const balanceHas = document.querySelector("#balance-has");
+    const cartCountDisplay = document.querySelector("#cart-count");
+    const balanceLeft = document.querySelector("#balance-left");
+    const rewardGrid = document.querySelector("#reward-grid");
+    const storeStatus = document.querySelector("#store-status");
+    const cartEmpty = document.querySelector("#cart-empty");
+    const cartItems = document.querySelector("#cart-items");
+    const cartTotalDisplay = document.querySelector("#cart-total");
+    const confirmPurchaseButton = document.querySelector("#confirm-purchase");
+    const nextCustomerButton = document.querySelector("#next-customer");
+    let roster = [];
+    let selectedMember = null;
+    let cart = [];
+
+    goHomeButton.addEventListener("click", () => {
+      homePasswordForm.reset();
+      homePasswordError.hidden = true;
+      homePasswordDialog.showModal();
+      homePasswordInput.focus();
+    });
+
+    document.querySelector("#cancel-go-home").addEventListener("click", () => {
+      homePasswordDialog.close();
+    });
+
+    homePasswordForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      if (homePasswordInput.value !== adminPassword) {
+        homePasswordError.hidden = false;
+        homePasswordInput.focus();
+        return;
+      }
+
+      sessionStorage.setItem(signedInSessionKey, "true");
+      window.location.assign("index.html");
+    });
+
+    homePasswordInput.addEventListener("input", () => {
+      homePasswordError.hidden = true;
+    });
+
+    function showStoreStatus(message, isError = false) {
+      storeStatus.textContent = message;
+      if (isError) {
+        storeStatus.classList.add("is-error");
+      } else {
+        storeStatus.classList.remove("is-error");
+      }
+      storeStatus.hidden = !message;
+    }
+
+    storeForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      roster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
+      selectedMember = roster.find((person) => Number(person.id) === Number(memberIdInput.value)) || null;
+      cart = [];
+
+      if (!selectedMember) {
+        storeContent.hidden = true;
+        showStoreStatus("No member was found with that ID.", true);
+        return;
+      }
+
+      showStoreStatus("");
+      storeContent.hidden = false;
+      renderStore();
+    });
+
+    function renderStore() {
+      const points = Number(selectedMember.points) || 0;
+      memberSummary.textContent = selectedMember.name;
+      customerAvatar.textContent = selectedMember.name
+        .split(/[ ,]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase();
+      balanceHas.textContent = points;
+      renderCart(points);
+      rewardGrid.replaceChildren();
+
+      rewards.forEach((reward, index) => {
+        const card = document.createElement("article");
+        card.className = "reward-card";
+
+        const title = document.createElement("h3");
+        title.textContent = reward.name;
+        const description = document.createElement("p");
+        description.textContent = reward.description;
+        const cost = document.createElement("p");
+        cost.className = "reward-cost";
+        cost.textContent = `${reward.cost} points`;
+
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.textContent = "Add to cart";
+        addButton.disabled = getCartTotal() + reward.cost > points;
+        addButton.dataset.rewardIndex = index;
+        addButton.addEventListener("click", () => addToCart(index));
+
+        card.append(title, description, cost, addButton);
+        rewardGrid.append(card);
+      });
+    }
+
+    function getCartTotal() {
+      return cart.reduce((total, item) => {
+        return total + rewards[item.rewardIndex].cost * item.quantity;
+      }, 0);
+    }
+
+    function getCartItemCount() {
+      return cart.reduce((count, item) => count + item.quantity, 0);
+    }
+
+    function renderCart(points = Number(selectedMember?.points) || 0) {
+      const total = getCartTotal();
+      cartCountDisplay.textContent = getCartItemCount();
+      balanceLeft.textContent = points - total;
+      cartTotalDisplay.textContent = `${total} points`;
+      cartEmpty.hidden = cart.length > 0;
+      confirmPurchaseButton.disabled = cart.length === 0 || total > points;
+      cartItems.replaceChildren();
+
+      cart.forEach((item) => {
+        const reward = rewards[item.rewardIndex];
+        const row = document.createElement("li");
+        row.className = "cart-item";
+
+        const description = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = reward.name;
+        const unitCost = document.createElement("small");
+        unitCost.textContent = `${item.quantity} × ${reward.cost} points`;
+        description.append(name, unitCost);
+
+        const actions = document.createElement("div");
+        actions.className = "cart-item-actions";
+        const lineTotal = document.createElement("span");
+        lineTotal.className = "cart-line-total";
+        lineTotal.textContent = `${item.quantity * reward.cost} points`;
+
+        const quantityControls = document.createElement("div");
+        quantityControls.className = "cart-quantity-controls";
+        const removeOneButton = document.createElement("button");
+        removeOneButton.type = "button";
+        removeOneButton.className = "cart-quantity-button";
+        removeOneButton.textContent = "−";
+        removeOneButton.setAttribute("aria-label", `Remove one ${reward.name}`);
+        removeOneButton.addEventListener("click", () => changeCartQuantity(item.rewardIndex, -1));
+
+        const quantity = document.createElement("span");
+        quantity.className = "cart-quantity";
+        quantity.textContent = item.quantity;
+
+        const addOneButton = document.createElement("button");
+        addOneButton.type = "button";
+        addOneButton.className = "cart-quantity-button";
+        addOneButton.textContent = "+";
+        addOneButton.disabled = total + reward.cost > points;
+        addOneButton.setAttribute("aria-label", `Add one ${reward.name}`);
+        addOneButton.addEventListener("click", () => changeCartQuantity(item.rewardIndex, 1));
+
+        quantityControls.append(removeOneButton, quantity, addOneButton);
+        actions.append(lineTotal, quantityControls);
+        row.append(description, actions);
+        cartItems.append(row);
+      });
+    }
+
+    function addToCart(rewardIndex) {
+      const reward = rewards[rewardIndex];
+      const points = Number(selectedMember?.points) || 0;
+      if (!selectedMember || getCartTotal() + reward.cost > points) return;
+
+      const existingItem = cart.find((item) => item.rewardIndex === rewardIndex);
+      if (existingItem) {
+        existingItem.quantity += 1;
+      } else {
+        cart.push({ rewardIndex, quantity: 1 });
+      }
+
+      showStoreStatus("");
+      renderStore();
+    }
+
+    function changeCartQuantity(rewardIndex, change) {
+      const item = cart.find((cartItem) => cartItem.rewardIndex === rewardIndex);
+      if (!item) return;
+
+      const nextQuantity = item.quantity + change;
+      if (nextQuantity < 0) return;
+      const reward = rewards[rewardIndex];
+      if (change > 0 && getCartTotal() + reward.cost > (Number(selectedMember?.points) || 0)) return;
+
+      if (nextQuantity === 0) {
+        cart = cart.filter((cartItem) => cartItem.rewardIndex !== rewardIndex);
+      } else {
+        item.quantity = nextQuantity;
+      }
+      showStoreStatus("");
+      renderStore();
+    }
+
+    function confirmPurchase() {
+      const total = getCartTotal();
+      const itemCount = getCartItemCount();
+      if (!selectedMember || itemCount === 0) return;
+
+      const selectedMemberId = selectedMember.id;
+      roster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
+      selectedMember = roster.find((person) => Number(person.id) === Number(selectedMemberId)) || null;
+      if (!selectedMember) {
+        cart = [];
+        storeContent.hidden = true;
+        showStoreStatus("Member not found. Enter the member ID again.", true);
+        return;
+      }
+
+      const points = Number(selectedMember.points) || 0;
+      if (total > points) {
+        renderStore();
+        showStoreStatus("The balance changed. Adjust the cart before confirming.", true);
+        return;
+      }
+
+      const purchasedAt = new Date().toISOString();
+      const purchases = cart.flatMap((item) =>
+        Array.from({ length: item.quantity }, () => ({
+          reward: rewards[item.rewardIndex].name,
+          cost: rewards[item.rewardIndex].cost,
+          purchasedAt
+        }))
+      );
+
+      const nextRoster = roster.map((person) =>
+        Number(person.id) === Number(selectedMemberId)
+          ? {
+            ...person,
+            points: points - total,
+            purchases: [
+              ...(Array.isArray(person.purchases) ? person.purchases : []),
+              ...purchases
+            ]
+          }
+          : person
+      );
+      localStorage.setItem("avramiRoster", JSON.stringify(nextRoster));
+      roster = nextRoster;
+      selectedMember = roster.find((person) => Number(person.id) === Number(selectedMemberId));
+      cart = [];
+      renderStore();
+      showStoreStatus(`Purchase confirmed: ${itemCount} item${itemCount === 1 ? "" : "s"} for ${total} points.`);
+    }
+
+    confirmPurchaseButton.addEventListener("click", confirmPurchase);
+
+    nextCustomerButton.addEventListener("click", () => {
+      selectedMember = null;
+      cart = [];
+      storeContent.hidden = true;
+      showStoreStatus("");
+      storeForm.reset();
+      memberIdInput.focus();
+    });
+
+    memberIdInput.addEventListener("input", () => {
+      selectedMember = null;
+      cart = [];
+      storeContent.hidden = true;
+      showStoreStatus("");
+    });
+  </script>
+</body>
+</html>

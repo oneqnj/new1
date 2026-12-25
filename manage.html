@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Members | Avrami</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="site-menu.css">
+  <script src="admin-common.js"></script>
+</head>
+<body>
+  <aside id="site-menu" class="site-menu" aria-label="Site menu">
+    <button id="site-menu-toggle" class="site-menu-toggle" type="button" aria-expanded="false" aria-controls="site-page-links">Menu</button>
+    <nav id="site-page-links" aria-label="All pages">
+      <p class="site-menu-heading">All pages</p>
+      <a href="index.html">Admin Home</a>
+      <a href="dashboard.html">Points Dashboard</a>
+      <a href="manage.html">Manage Members</a>
+      <a href="class-chart.html">Class Chart</a>
+      <a href="balance.html">Check Your Balance</a>
+      <a href="store.html">Class Store</a>
+    </nav>
+    <button class="site-menu-logout" type="button" data-logout>Log out</button>
+  </aside>
+  <main class="dashboard-open">
+    <header class="masthead">
+      <p class="edition">Points Management</p>
+      <h1>Avrami</h1>
+    </header>
+    <section class="dashboard active" aria-labelledby="manage-heading">
+      <h2 id="manage-heading">Manage members</h2>
+      <p class="intro">Edit member names and IDs. Member IDs must be unique six-digit numbers.</p>
+      <form id="manage-form">
+        <div class="roster-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Member ID</th>
+                <th>Points</th>
+              </tr>
+            </thead>
+            <tbody id="manage-roster-body"></tbody>
+          </table>
+        </div>
+        <div class="dashboard-actions">
+          <button type="submit">Save changes</button>
+          <a class="button-link" href="dashboard.html">Cancel</a>
+        </div>
+        <p id="manage-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+  <script src="manage.js"></script>
+  <script src="site-menu.js"></script>
+</body>
+</html>
