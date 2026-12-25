@@ -6,7 +6,7 @@
   <title>Manage Members | Avrami</title>
   <link rel="stylesheet" href="admin.css">
   <link rel="stylesheet" href="site-menu.css">
-  <script src="admin-common.js"></script>
+  <script src="admin-common.js?v=report-cards-20261220"></script>
 </head>
 <body>
   <aside id="site-menu" class="site-menu" aria-label="Site menu">
@@ -16,9 +16,12 @@
       <a href="index.html">Admin Home</a>
       <a href="dashboard.html">Points Dashboard</a>
       <a href="manage.html">Manage Members</a>
+      <a href="keepers.html">Keepers</a>
+      <a href="prizes.html">Edit Prizes</a>
+      <a href="report-cards.html">Report Cards</a>
       <a href="class-chart.html">Class Chart</a>
       <a href="balance.html">Check Your Balance</a>
-      <a href="store.html">Class Store</a>
+      <a href="store.html?v=prizes-20261220">Class Store</a>
     </nav>
     <button class="site-menu-logout" type="button" data-logout>Log out</button>
   </aside>
@@ -29,7 +32,7 @@
     </header>
     <section class="dashboard active" aria-labelledby="manage-heading">
       <h2 id="manage-heading">Manage members</h2>
-      <p class="intro">Edit member names and IDs. Member IDs must be unique six-digit numbers.</p>
+      <p class="intro">Edit member names and IDs. Member IDs must be unique seven-digit numbers.</p>
       <form id="manage-form">
         <div class="roster-wrap">
           <table>
@@ -51,7 +54,7 @@
       </form>
     </section>
   </main>
-  <script src="manage.js"></script>
+  <script src="manage.js?v=report-cards-20261220"></script>
   <script src="site-menu.js"></script>
 </body>
 </html>

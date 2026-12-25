@@ -195,6 +195,10 @@
       font-weight: 700;
     }
 
+    #keeper-store-button {
+      margin-top: 16px;
+    }
+
     #home-password-error {
       margin: 0;
       color: var(--accent);
@@ -213,15 +217,16 @@
 
     <section aria-labelledby="balance-heading">
       <h2 id="balance-heading">Check your points</h2>
-      <p class="intro">Enter your six-digit member ID.</p>
+      <p class="intro">Enter your seven-digit member ID.</p>
       <form id="lookup-form">
         <label for="lookup-id">
           Member ID
-          <input id="lookup-id" type="text" inputmode="numeric" pattern="5458|[0-9]{6}" required>
+          <input id="lookup-id" type="text" inputmode="numeric" pattern="5458|[0-9]{7}" maxlength="7" required>
         </label>
         <button type="submit">Find balance</button>
       </form>
       <p id="lookup-result" role="status" aria-live="polite" hidden></p>
+      <button id="keeper-store-button" type="button" hidden>Open Class Store</button>
     </section>
 
     <button id="go-home" class="go-home-button" type="button">Go Home</button>
@@ -249,6 +254,7 @@
     const lookupForm = document.querySelector("#lookup-form");
     const lookupIdInput = document.querySelector("#lookup-id");
     const lookupResult = document.querySelector("#lookup-result");
+    const keeperStoreButton = document.querySelector("#keeper-store-button");
     const goHomeButton = document.querySelector("#go-home");
     const homePasswordDialog = document.querySelector("#home-password-dialog");
     const homePasswordForm = document.querySelector("#home-password-form");
@@ -260,17 +266,25 @@
       const memberId = lookupIdInput.value.trim();
 
       if (memberId === "5458") {
-        window.location.href = "store.html";
+        sessionStorage.setItem("avramiStoreOpenedBy", "administrator");
+        window.location.href = "store.html?v=prizes-20261220";
         return;
       }
 
       const roster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
-      const member = roster.find((person) => Number(person.id) === Number(memberId));
+      const member = roster.find((person) => String(person.id) === memberId);
+      keeperStoreButton.hidden = !member || member.isKeeper !== true;
 
       lookupResult.textContent = member
         ? `Your current balance is ${member.points} points.`
         : "No member was found with that ID.";
       lookupResult.hidden = false;
+    });
+
+    keeperStoreButton.addEventListener("click", () => {
+      sessionStorage.setItem("avramiStoreMemberId", lookupIdInput.value.trim());
+      sessionStorage.setItem("avramiStoreOpenedBy", lookupIdInput.value.trim());
+      window.location.href = "store.html?v=prizes-20261220";
     });
 
     goHomeButton.addEventListener("click", () => {
@@ -304,6 +318,7 @@
     lookupIdInput.addEventListener("input", () => {
       lookupResult.hidden = true;
       lookupResult.textContent = "";
+      keeperStoreButton.hidden = true;
     });
   </script>
 </body>

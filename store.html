@@ -50,6 +50,13 @@
       letter-spacing: 0.08em;
     }
 
+    .store-opener {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
     h1 {
       margin: 0;
       font-size: clamp(28px, 4vw, 42px);
@@ -624,6 +631,7 @@
       <div>
         <p class="edition">Avrami Points</p>
         <h1>Class Store</h1>
+        <p id="store-opener" class="store-opener" role="status" hidden></p>
       </div>
       <nav class="masthead-links" aria-label="Store navigation">
         <a href="balance.html">Check balance</a>
@@ -633,8 +641,8 @@
 
     <section class="lookup-panel" aria-label="Find a member">
       <form id="store-form">
-        <label for="member-id">Enter a six-digit member ID</label>
-        <input id="member-id" type="text" inputmode="numeric" pattern="[0-9]{6}" placeholder="Type a member ID…" required>
+        <label for="member-id">Enter a seven-digit member ID</label>
+        <input id="member-id" type="text" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" placeholder="Type a member ID…" required>
         <button type="submit">Find member</button>
       </form>
       <p id="store-status" role="status" aria-live="polite" hidden></p>
@@ -709,14 +717,17 @@
     </form>
   </dialog>
 
+  <script src="store-prizes.js?v=prizes-20261220"></script>
   <script>
     const adminPassword = "5458";
     const signedInSessionKey = "avramiSignedIn";
-    const rewards = [
-      { name: "Choose the class warm-up", description: "Pick the next class warm-up activity.", cost: 10 },
-      { name: "Pick a class game", description: "Choose a game for a class break.", cost: 20 },
-      { name: "Choose your seat for a day", description: "Pick your seat for one school day.", cost: 30 }
-    ];
+    let rewards = [];
+    let prizeCatalogError = "";
+    try {
+      rewards = window.AvramiStorePrizes.load();
+    } catch (error) {
+      prizeCatalogError = `Unable to load store prizes: ${error.message}`;
+    }
     const goHomeButton = document.querySelector("#go-home");
     const homePasswordDialog = document.querySelector("#home-password-dialog");
     const homePasswordForm = document.querySelector("#home-password-form");
@@ -724,6 +735,7 @@
     const homePasswordError = document.querySelector("#home-password-error");
     const storeForm = document.querySelector("#store-form");
     const memberIdInput = document.querySelector("#member-id");
+    const storeOpener = document.querySelector("#store-opener");
     const storeContent = document.querySelector("#store-content");
     const memberSummary = document.querySelector("#member-summary");
     const customerAvatar = document.querySelector("#customer-avatar");
@@ -740,6 +752,13 @@
     let roster = [];
     let selectedMember = null;
     let cart = [];
+    let storeOpenerKnown = false;
+
+    function showStoreOpener(name) {
+      storeOpener.textContent = `Store unlocked by ${name}.`;
+      storeOpener.hidden = false;
+      storeOpenerKnown = true;
+    }
 
     goHomeButton.addEventListener("click", () => {
       homePasswordForm.reset();
@@ -779,10 +798,17 @@
       storeStatus.hidden = !message;
     }
 
+    if (prizeCatalogError) showStoreStatus(prizeCatalogError, true);
+
     storeForm.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (prizeCatalogError) {
+        showStoreStatus(prizeCatalogError, true);
+        return;
+      }
+
       roster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
-      selectedMember = roster.find((person) => Number(person.id) === Number(memberIdInput.value)) || null;
+      selectedMember = roster.find((person) => String(person.id) === memberIdInput.value.trim()) || null;
       cart = [];
 
       if (!selectedMember) {
@@ -792,6 +818,7 @@
       }
 
       showStoreStatus("");
+      if (!storeOpenerKnown) showStoreOpener(selectedMember.name);
       storeContent.hidden = false;
       renderStore();
     });
@@ -832,6 +859,12 @@
         card.append(title, description, cost, addButton);
         rewardGrid.append(card);
       });
+
+      if (rewards.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No prizes are available right now.";
+        rewardGrid.append(emptyMessage);
+      }
     }
 
     function getCartTotal() {
@@ -940,7 +973,7 @@
 
       const selectedMemberId = selectedMember.id;
       roster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
-      selectedMember = roster.find((person) => Number(person.id) === Number(selectedMemberId)) || null;
+      selectedMember = roster.find((person) => String(person.id) === String(selectedMemberId)) || null;
       if (!selectedMember) {
         cart = [];
         storeContent.hidden = true;
@@ -965,7 +998,7 @@
       );
 
       const nextRoster = roster.map((person) =>
-        Number(person.id) === Number(selectedMemberId)
+        String(person.id) === String(selectedMemberId)
           ? {
             ...person,
             points: points - total,
@@ -978,7 +1011,7 @@
       );
       localStorage.setItem("avramiRoster", JSON.stringify(nextRoster));
       roster = nextRoster;
-      selectedMember = roster.find((person) => Number(person.id) === Number(selectedMemberId));
+      selectedMember = roster.find((person) => String(person.id) === String(selectedMemberId));
       cart = [];
       renderStore();
       showStoreStatus(`Purchase confirmed: ${itemCount} item${itemCount === 1 ? "" : "s"} for ${total} points.`);
@@ -1001,6 +1034,25 @@
       storeContent.hidden = true;
       showStoreStatus("");
     });
+
+    const storeOpenedBy = sessionStorage.getItem("avramiStoreOpenedBy");
+    sessionStorage.removeItem("avramiStoreOpenedBy");
+    if (storeOpenedBy === "administrator") {
+      showStoreOpener("Administrator");
+    } else if (storeOpenedBy) {
+      const openerRoster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
+      const opener = openerRoster.find((person) =>
+        String(person.id) === storeOpenedBy && person.isKeeper === true
+      );
+      if (opener) showStoreOpener(opener.name);
+    }
+
+    const keeperMemberId = sessionStorage.getItem("avramiStoreMemberId");
+    if (keeperMemberId) {
+      sessionStorage.removeItem("avramiStoreMemberId");
+      memberIdInput.value = keeperMemberId;
+      storeForm.requestSubmit();
+    }
   </script>
 </body>
 </html>

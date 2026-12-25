@@ -28,23 +28,65 @@
     { name: "Schur, Yisroel", points: 0 },
     { name: "Tchiprout, Yair Yosef", points: 0 }
   ];
+  const gradeSubjects = ["Math", "Science", "Grammar", "Reading"];
+  const gradeTerms = ["Term 1", "Term 2", "Term 3", "Term 4"];
+  const avramiMemberId = "0240341";
+  const memberIdMigrationKey = "avramiMemberIdMigrationV1";
+
+  function createEmptyGrades() {
+    return Object.fromEntries(gradeTerms.map((term) => [
+      term,
+      Object.fromEntries(gradeSubjects.map((subject) => [subject, null]))
+    ]));
+  }
+
+  function normalizeGrades(grades) {
+    const savedGrades = grades && typeof grades === "object" && !Array.isArray(grades)
+      ? grades
+      : {};
+    return Object.fromEntries(gradeTerms.map((term) => {
+      const savedTerm = savedGrades[term] && typeof savedGrades[term] === "object"
+        ? savedGrades[term]
+        : {};
+      return [
+        term,
+        Object.fromEntries(gradeSubjects.map((subject) => {
+          const value = savedTerm[subject];
+          const hasGrade = typeof value === "number" ||
+            (typeof value === "string" && value.trim() !== "");
+          const grade = hasGrade ? Number(value) : Number.NaN;
+          return [
+            subject,
+            Number.isFinite(grade) && grade >= 0 && grade <= 100
+              ? grade
+              : null
+          ];
+        }))
+      ];
+    }));
+  }
 
   function generateMemberId(usedIds = new Set()) {
     let id;
     do {
-      id = 100000 + window.crypto.getRandomValues(new Uint32Array(1))[0] % 900000;
+      id = String(1000000 + window.crypto.getRandomValues(new Uint32Array(1))[0] % 9000000);
     } while (usedIds.has(id));
     usedIds.add(id);
     return id;
   }
 
   function createDefaultRoster() {
-    const usedIds = new Set();
-    return defaultRoster.map((person) => ({
-      ...person,
-      id: generateMemberId(usedIds),
-      purchases: []
-    }));
+    const usedIds = new Set([avramiMemberId]);
+    return defaultRoster.map((person) => {
+      const isAvrami = person.name === "Rendler, Avrami";
+      return {
+        ...person,
+        id: isAvrami ? avramiMemberId : generateMemberId(usedIds),
+        isKeeper: false,
+        grades: createEmptyGrades(),
+        purchases: []
+      };
+    });
   }
 
   function loadRoster() {
@@ -55,16 +97,33 @@
       }
 
       const migratingLegacyRoster = saved.some((person) => "address" in person);
-      const usedIds = new Set();
+      const assignAvramiId = localStorage.getItem(memberIdMigrationKey) !== "true";
+      const savedAvrami = saved.find((person) => person.name === "Rendler, Avrami");
+      const savedAvramiId = savedAvrami ? String(savedAvrami.id) : "";
+      const targetAvramiId = assignAvramiId
+        ? avramiMemberId
+        : /^[0-9]{7}$/.test(savedAvramiId)
+          ? savedAvramiId
+          : null;
+      const usedIds = targetAvramiId ? new Set([targetAvramiId]) : new Set();
       return saved.map((person) => {
-        const id = migratingLegacyRoster || usedIds.has(person.id)
-          ? generateMemberId(usedIds)
-          : person.id;
+        const isAvrami = person.name === "Rendler, Avrami";
+        const existingId = String(person.id);
+        const hasSevenDigitId = /^[0-9]{7}$/.test(existingId);
+        const id = isAvrami && assignAvramiId
+          ? avramiMemberId
+          : migratingLegacyRoster ||
+              !hasSevenDigitId ||
+              (usedIds.has(existingId) && !(isAvrami && existingId === targetAvramiId))
+            ? generateMemberId(usedIds)
+            : existingId;
         usedIds.add(id);
         return {
           id,
           name: person.name,
           points: Math.max(0, Number(person.points) || 0),
+          isKeeper: person.isKeeper === true,
+          grades: normalizeGrades(person.grades),
           purchases: Array.isArray(person.purchases)
             ? person.purchases
               .filter((purchase) =>
@@ -86,15 +145,34 @@
     }
   }
 
-  function loadPendingTicks() {
+  function loadPendingTicks(roster) {
     try {
       const saved = JSON.parse(localStorage.getItem("avramiPendingLessonTicks") || "{}");
       if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
 
-      return Object.fromEntries(Object.entries(saved).map(([id, count]) => [
-        id,
-        Number.isSafeInteger(count) && count >= 0 ? count : 0
-      ]));
+      let savedRoster = [];
+      try {
+        savedRoster = JSON.parse(localStorage.getItem("avramiRoster") || "[]");
+      } catch {
+        savedRoster = [];
+      }
+
+      const idMap = new Map();
+      if (Array.isArray(savedRoster)) {
+        savedRoster.forEach((person, index) => {
+          if (person && roster[index]) {
+            idMap.set(String(person.id), String(roster[index].id));
+          }
+        });
+      }
+
+      const remapped = {};
+      Object.entries(saved).forEach(([id, count]) => {
+        const nextId = idMap.get(id) || id;
+        const countValue = Number.isSafeInteger(count) && count >= 0 ? count : 0;
+        remapped[nextId] = (remapped[nextId] || 0) + countValue;
+      });
+      return remapped;
     } catch {
       return {};
     }
@@ -109,11 +187,13 @@
   }
 
   function createState() {
+    const roster = loadRoster();
     const state = {
-      roster: loadRoster(),
-      pendingTicks: loadPendingTicks(),
+      roster,
+      pendingTicks: loadPendingTicks(roster),
       saveRoster() {
         localStorage.setItem("avramiRoster", JSON.stringify(this.roster));
+        localStorage.setItem(memberIdMigrationKey, "true");
       },
       savePendingTicks() {
         localStorage.setItem("avramiPendingLessonTicks", JSON.stringify(this.pendingTicks));
@@ -151,6 +231,7 @@
 
     state.grantDailyPoints();
     state.saveRoster();
+    state.savePendingTicks();
 
     const scheduleDailyPointGrant = () => {
       const now = new Date();
@@ -167,6 +248,8 @@
 
   window.AvramiAdmin = {
     isSignedIn,
-    state: isSignedIn ? createState() : null
+    state: isSignedIn ? createState() : null,
+    gradeSubjects,
+    gradeTerms
   };
 })();
